@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Task Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  :root{
+    --bg: #FDFBF7;
+    --panel: #FFFFFF;
+    --ink: #22262B;
+    --muted: #6B7280;
+    --line: #E7E5DE;
+    --teal: #12695B;
+    --teal-soft: #E4F1EE;
+    --amber: #C97A1A;
+    --amber-soft: #FBEEDD;
+    --rose: #B5423A;
+    --rose-soft: #FBEAE8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family: 'Cambria', 'Georgia', serif;
+  }
+  
+  /* Layout Grid Alignment Container */
+  .layout-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 20px 80px;
+    display: flex;
+    gap: 32px;
+    align-items: flex-start;
+  }
+
+  /* Columns Layout */
+  .main-column {
+    flex: 2;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .sidebar-column {
+    flex: 1;
+    min-width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin-top: 130px;
+  }
+
+  h1{
+    font-family: 'Cambria', 'Georgia', serif;
+    font-size:28px;
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  
+  /* Panel Sections */
+  .section-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .section-panel h3 {
+    font-family: 'Cambria', 'Georgia', serif;
+    margin: 0 0 16px;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  form.task-form{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px;
+    display:grid;
+    gap:10px;
+  }
+  .row{display:flex;gap:10px;flex-wrap:wrap;}
+  input[type=text], input[type=datetime-local], textarea, select{
+    font-family:inherit;
+    font-size:14px;
+    padding:10px 12px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:#FDFCFA;
+    color:var(--ink);
+  }
+  input[type=text]:focus, textarea:focus, select:focus, input[type=datetime-local]:focus{
+    outline:2px solid var(--teal);
+    outline-offset:1px;
+  }
+  #title{flex:2;min-width:180px;}
+  #priority{flex:1;min-width:110px;}
+  #due{flex:1;min-width:160px;}
+  textarea{width:100%;min-height:44px;resize:vertical;}
+  button{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:14px;
+    border:none;
+    border-radius:8px;
+    padding:10px 16px;
+    cursor:pointer;
+  }
+  .btn-primary{background:var(--teal);color:white;justify-self:start;}
+  .btn-primary:hover{background:#0d564a;}
+  .btn-danger{background:transparent;color:var(--rose);padding:6px 12px;}
+  .btn-danger:hover{background:var(--rose-soft);}
+
+  .task{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+    margin-bottom:10px;
+    display:flex;
+    gap:12px;
+    align-items:flex-start;
+  }
+  .task.done{opacity:0.55;}
+  .task.done .title{text-decoration:line-through;}
+  
+  /* Highlight styling for lists */
+  .task.urgent { border-left: 4px solid var(--rose); }
+  .task.missed-item { border-left: 4px solid var(--muted); background: #FAF9F6; }
+
+  .check{
+    width:20px;height:20px;margin-top:2px;flex-shrink:0;
+    accent-color:var(--teal);cursor:pointer;
+  }
+  .task-body{flex:1;min-width:0;}
+  .title{font-weight:600;font-size:15px;}
+  .desc{color:var(--muted);font-size:13px;margin-top:2px;}
+  .meta{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .badge{
+    font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;
+    text-transform:uppercase;letter-spacing:.03em;
+  }
+  .badge.low{background:var(--teal-soft);color:var(--teal);}
+  .badge.medium{background:var(--amber-soft);color:var(--amber);}
+  .badge.high{background:var(--rose-soft);color:var(--rose);}
+  .due{font-size:12px;color:var(--muted);align-self:center;}
+  .actions{display:flex;gap:6px;}
+  .empty{color:var(--muted);font-size:14px;padding:12px 0;text-align:center;}
+  .error{background:var(--rose-soft);color:var(--rose);padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:16px;width:100%;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const API_BASE = "http://127.0.0.1:8000";
+
+function TaskForm({ onAdd }) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState("medium");
+  const [due, setDue] = useState("");
+
+  // Get current local date/time in YYYY-MM-DDTHH:MM format to block past entry selections
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const hh = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const currentDateTimeStr = `${yyyy}-${mm}-${dd}T${hh}:${min}`;
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!title.trim()) return;
+    onAdd({
+      title: title.trim(),
+      description: description.trim() || null,
+      priority,
+      due_date: due || null,
+    });
+    setTitle(""); setDescription(""); setPriority("medium"); setDue("");
+  }
+
+  return (
+    <form className="task-form" onSubmit={handleSubmit}>
+      <div className="row">
+        <input id="title" type="text" placeholder="What needs doing?"
+          value={title} onChange={e => setTitle(e.target.value)} />
+        <select id="priority" value={priority} onChange={e => setPriority(e.target.value)}>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+        {/* Switched type to datetime-local to select explicit times */}
+        <input id="due" type="datetime-local" min={currentDateTimeStr} value={due} onChange={e => setDue(e.target.value)} />
+      </div>
+      <textarea placeholder="Notes (optional)" value={description}
+        onChange={e => setDescription(e.target.value)} />
+      <button className="btn-primary" type="submit">Add task</button>
+    </form>
+  );
+}
+
+function TaskItem({ task, isUrgent, isMissed, onToggle, onDelete }) {
+  // Turn raw timestamp into local formatted representation (e.g., "7/15/26, 9:45 AM")
+  const formattedDate = task.due_date 
+    ? new Date(task.due_date).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) 
+    : "";
+
+  return (
+    <div className={"task" + (task.done ? " done" : "") + (isUrgent ? " urgent" : "") + (isMissed ? " missed-item" : "")}>
+      <input className="check" type="checkbox" checked={task.done}
+        onChange={() => onToggle(task)} />
+      <div className="task-body">
+        <div className="title">{task.title}</div>
+        {task.description && <div className="desc">{task.description}</div>}
+        <div className="meta">
+          <span className={"badge " + task.priority}>{task.priority}</span>
+          {task.due_date && <span className="due">Due {formattedDate}</span>}
+          {isUrgent && <span className="badge warning-alert" style={{ color: 'var(--rose)', fontWeight: 'bold', background: 'var(--rose-soft)' }}>Due Soon!</span>}
+          {isMissed && <span className="badge missed-alert" style={{ color: 'var(--muted)', fontWeight: 'bold', background: '#E7E5DE' }}>Missed</span>}
+        </div>
+      </div>
+      <div className="actions">
+        <button className="btn-danger" onClick={() => onDelete(task.id)}>Delete</button>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [tasks, setTasks] = useState([]);
+  const [error, setError] = useState(null);
+
+  useEffect(() => { refresh(); }, []);
+
+  function refresh() {
+    fetch(`${API_BASE}/tasks`)
+      .then(res => res.json())
+      .then(setTasks)
+      .catch(() => setError("Can't reach the backend — is uvicorn running on port 8000?"));
+  }
+
+  function addTask(newTask) {
+    fetch(`${API_BASE}/tasks`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newTask),
+    })
+      .then(res => res.json())
+      .then(created => setTasks(prev => [...prev, created]))
+      .catch(() => setError("Couldn't add the task."));
+  }
+
+  function toggleDone(task) {
+    fetch(`${API_BASE}/tasks/${task.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ done: !task.done }),
+    })
+      .then(res => res.json())
+      .then(updated => setTasks(prev => prev.map(t => t.id === updated.id ? updated : t)))
+      .catch(() => setError("Couldn't update the task."));
+  }
+
+  function deleteTask(id) {
+    fetch(`${API_BASE}/tasks/${id}`, { method: "DELETE" })
+      .then(() => setTasks(prev => prev.filter(t => t.id !== id)))
+      .catch(() => setError("Couldn't delete the task."));
+  }
+
+  // Sorting Categories Helper Logic
+  function getTaskStatus(task) {
+    if (task.done || !task.due_date) return "normal";
+    
+    const dueDate = new Date(task.due_date);
+    const now = new Date();
+    const timeDiff = dueDate - now;
+    
+    if (timeDiff < 0) {
+      return "missed";
+    } else if (timeDiff > 0 && timeDiff <= 24 * 60 * 60 * 1000) { // 24 Hours metric limit
+      return "due-soon";
+    }
+    return "normal";
+  }
+
+  // Filter tasks out into separate array sets
+  const mainTasks = tasks.filter(t => getTaskStatus(t) === "normal");
+  const dueSoonTasks = tasks.filter(t => getTaskStatus(t) === "due-soon");
+  const missedTasks = tasks.filter(t => getTaskStatus(t) === "missed");
+
+  return (
+    <div className="layout-container">
+      {/* Left Column: Input Panel & Primary Item Lists */}
+      <div className="main-column">
+        <h1>Tasks</h1>
+        {error && <div className="error">{error}</div>}
+        <TaskForm onAdd={addTask} />
+        
+        <div className="section-panel">
+          <h3>Active Tasks</h3>
+          {mainTasks.length === 0 ? (
+            <div className="empty">No main active tasks.</div>
+          ) : (
+            mainTasks.map(t => (
+              <TaskItem key={t.id} task={t} onToggle={toggleDone} onDelete={deleteTask} />
+            ))
+          )}
+        </div>
+      </div>
+
+      {/* Right Column: Stacked Sidebar Categories */}
+      <div className="sidebar-column">
+        <div className="section-panel" style={{ borderColor: 'var(--rose)' }}>
+          <h3>Due Soon</h3>
+          {dueSoonTasks.length === 0 ? (
+            <div className="empty">Nothing urgent closing in.</div>
+          ) : (
+            dueSoonTasks.map(t => (
+              <TaskItem key={t.id} task={t} isUrgent={true} onToggle={toggleDone} onDelete={deleteTask} />
+            ))
+          )}
+        </div>
+
+        <div className="section-panel" style={{ borderColor: 'var(--muted)' }}>
+          <h3>Missed Tasks</h3>
+          {missedTasks.length === 0 ? (
+            <div className="empty">No missed deadlines!</div>
+          ) : (
+            missedTasks.map(t => (
+              <TaskItem key={t.id} task={t} isMissed={true} onToggle={toggleDone} onDelete={deleteTask} />
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
